@@ -9,6 +9,7 @@ import {
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
 import { invoiceApi, invoiceItemApi } from "../api/invoiceApi";
+import printJS from "print-js";
 
 function BuatNota() {
   const [items, setItems] = useState([
@@ -178,373 +179,316 @@ function BuatNota() {
   };
 
   const printInvoice = () => {
-    const printWindow = window.open("", "_blank");
-    const invoiceContent = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Nota ${invoiceData.invoiceNumber}</title>
-        <style>
-          * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-          }
-
-          body {
-            font-family: 'Arial', sans-serif;
-            color: #000;
-            line-height: 1.2;
-            padding: 30px;
-            background: white;
-          }
-
-          .print-container {
-            max-width: 850px;
-            margin: 0 auto;
-            background: white;
-          }
-
-          /* Header Section */
-          .header-section {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 30px;
-            margin-bottom: 20px;
-            align-items: flex-start;
-          }
-
-          .logo-section {
+    // Create a temporary div element to hold the invoice content
+    const printContent = document.createElement('div');
+    printContent.style.display = 'none';
+    
+    // Create the invoice HTML content
+    const invoiceHTML = `
+      <div class="print-container" style="
+        max-width: 850px;
+        margin: 0 auto;
+        font-family: Arial, sans-serif;
+        color: #000;
+        line-height: 1.2;
+        padding: 30px;
+        background: white;
+      ">
+        <!-- Header with Logo and Title -->
+        <div style="
+          display: grid;
+          grid-template-columns: auto 1fr;
+          gap: 30px;
+          margin-bottom: 20px;
+          align-items: flex-start;
+        ">
+          <div style="
             display: flex;
             align-items: center;
             justify-content: center;
-          }
-
-          .logo-image {
-            max-width: 70px;
-            height: auto;
-          }
-
-          .title-section {
+          ">
+            <img src="/logo_nurum_tani.png" alt="Logo" style="
+              max-width: 70px;
+              height: auto;
+            " />
+          </div>
+          <div style="
             text-align: right;
-          }
+          ">
+            <div style="
+              font-size: 28px;
+              font-weight: bold;
+              letter-spacing: 1px;
+              margin-bottom: 3px;
+            ">NOTA</div>
+            <div style="
+              font-size: 12px;
+              text-align: right;
+              color: #666;
+              margin-bottom: 10px;
+            ">
+              # <span style="
+                font-weight: bold;
+              ">${invoiceData.invoiceNumber}</span>
+            </div>
+            <div style="
+              font-size: 12px;
+              margin-top: 8px;
+              text-align: right;
+            ">
+              <span style="
+                color: #999;
+                margin-right: 10px;
+              ">Tanggal:</span>
+              <span>${new Date(invoiceData.date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</span>
+            </div>
+          </div>
+        </div>
 
-          .main-title {
-            font-size: 28px;
-            font-weight: bold;
-            letter-spacing: 1px;
-            margin-bottom: 3px;
-          }
-
-          .nota-number {
-            font-size: 12px;
-            text-align: right;
-            color: #666;
-            margin-bottom: 10px;
-          }
-
-          .nota-number-value {
-            font-weight: bold;
-          }
-
-          .date-row {
-            font-size: 12px;
-            margin-top: 8px;
-            text-align: right;
-          }
-
-          .date-label {
-            color: #999;
-            margin-right: 10px;
-          }
-
-          /* Company Info */
-          .company-info {
-            margin-bottom: 12px;
-          }
-
-          .company-name {
+        <!-- Company and Customer Info -->
+        <div style="
+          margin-bottom: 12px;
+        ">
+          <div style="
             font-size: 14px;
             font-weight: bold;
             margin-bottom: 8px;
-          }
-
-          .customer-info {
+          ">NURUM TANI</div>
+          <div style="
             margin-bottom: 3px;
-          }
+          ">
+            <div style="
+              color: #999;
+              font-size: 11px;
+              margin-bottom: 1px;
+            ">Pembayaran kepada:</div>
+            <div style="
+              font-weight: bold;
+              font-size: 12px;
+              color: #000;
+            ">${invoiceData.to || "-"}</div>
+          </div>
+        </div>
 
-          .info-label {
-            color: #999;
-            font-size: 11px;
-            margin-bottom: 1px;
-          }
-
-          .info-value {
-            font-weight: bold;
-            font-size: 12px;
-            color: #000;
-          }
-
-          /* Items Table */
-          .items-section {
-            margin: 15px 0;
-          }
-
-          .items-table {
+        <!-- Items Table -->
+        <div style="
+          margin: 15px 0;
+        ">
+          <table style="
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 20px;
             table-layout: fixed;
             border: 1px solid #ccc;
-          }
-
-          .items-table thead tr {
-            background-color: #f5f5f5;
-            color: #000;
-          }
-
-          .items-table thead th {
-            padding: 8px 8px;
-            text-align: left;
-            font-weight: bold;
-            font-size: 12px;
-            color: #000;
-            border-right: 1px solid #ccc;
-            border-bottom: 2px solid #999;
-          }
-
-          .items-table thead th:last-child {
-            border-right: none;
-          }
-
-          .items-table thead th:nth-child(1) {
-            width: 40%;
-            text-align: left;
-          }
-
-          .items-table thead th:nth-child(2) {
-            width: 20%;
-            text-align: center;
-          }
-
-          .items-table thead th:nth-child(3) {
-            width: 20%;
-            text-align: center;
-          }
-
-          .items-table thead th:nth-child(4) {
-            width: 20%;
-            text-align: right;
-          }
-
-          .items-table tbody tr {
-            border-bottom: 1px solid #ccc;
-          }
-
-          .items-table tbody td {
-            padding: 7px 8px;
-            font-size: 12px;
-            background-color: white;
-            border-right: 1px solid #ccc;
-          }
-
-          .items-table tbody td:last-child {
-            border-right: none;
-          }
-
-          .items-table tbody tr:last-child td {
-            border-bottom: 1px solid #ccc;
-          }
-
-          .amount-right {
-            text-align: right;
-          }
-
-          /* Totals Section */
-          .totals-section {
-            display: flex;
-            justify-content: flex-end;
-            margin: 12px 0;
-            margin-right: 0;
-          }
-
-          .totals-box {
-            width: 350px;
-          }
-
-          .total-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 5px 0;
-            font-size: 12px;
-            color: #888;
-          }
-
-          .total-row.subtotal {
-            color: #888;
-            margin-bottom: 4px;
-          }
-
-          .total-row.tax {
-            color: #888;
-            margin-bottom: 8px;
-          }
-
-          .total-row.total {
-            border-top: 1px solid #333;
-            border-bottom: 1px solid #333;
-            padding: 6px 0;
-            font-weight: bold;
-            font-size: 13px;
-            color: #000;
-            margin: 0;
-          }
-
-          .total-row.pajak-note {
-            color: #666;
-            margin-bottom: 15px;
-          }
-
-          /* Footer Section */
-          .footer-section {
-            margin-top: 15px;
-            padding-top: 10px;
-            border-top: none;
-          }
-
-          .footer-label {
-            font-size: 11px;
-            color: #666;
-            margin-bottom: 4px;
-          }
-
-          .footer-content {
-            font-size: 12px;
-            line-height: 1.4;
-            font-weight: 500;
-          }
-
-          .bank-info {
-            margin-top: 2px;
-          }
-
-          .bank-info:first-child {
-            font-weight: bold;
-            margin-top: 0;
-          }
-
-          @page {
-            size: A4;
-            margin: 20mm;
-          }
-
-          @media print {
-            body {
-              padding: 0;
-              margin: 0;
-            }
-            .print-container {
-              page-break-after: avoid;
-            }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="print-container">
-          <!-- Header with Logo and Title -->
-          <div class="header-section">
-            <div class="logo-section">
-              <img src="/logo_nurum_tani.png" alt="Logo" class="logo-image" />
-            </div>
-            <div class="title-section">
-              <div class="main-title">NOTA</div>
-              <div class="nota-number">
-                # <span class="nota-number-value">${invoiceData.invoiceNumber}</span>
-              </div>
-              <div class="date-row">
-                <span class="date-label">Tanggal:</span>
-                <span>${new Date(invoiceData.date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Company and Customer Info -->
-          <div class="company-info">
-            <div class="company-name">NURUM TANI</div>
-            <div class="customer-info">
-              <div class="info-label">Pembayaran kepada:</div>
-              <div class="info-value">${invoiceData.to || "-"}</div>
-            </div>
-          </div>
-
-          <!-- Items Table -->
-          <div class="items-section">
-            <table class="items-table">
-              <thead>
-                <tr>
-                  <th style="text-align: left;">Barang</th>
-                  <th style="text-align: center;">Kuantitas</th>
-                  <th style="text-align: center;">Harga</th>
-                  <th style="text-align: right;">Jumlah</th>
+          ">
+            <thead>
+              <tr style="
+                background-color: #f5f5f5;
+                color: #000;
+              ">
+                <th style="
+                  padding: 8px 8px;
+                  text-align: left;
+                  font-weight: bold;
+                  font-size: 12px;
+                  color: #000;
+                  border-right: 1px solid #ccc;
+                  border-bottom: 2px solid #999;
+                  width: 40%;
+                ">Barang</th>
+                <th style="
+                  padding: 8px 8px;
+                  text-align: center;
+                  font-weight: bold;
+                  font-size: 12px;
+                  color: #000;
+                  border-right: 1px solid #ccc;
+                  border-bottom: 2px solid #999;
+                  width: 20%;
+                ">Kuantitas</th>
+                <th style="
+                  padding: 8px 8px;
+                  text-align: center;
+                  font-weight: bold;
+                  font-size: 12px;
+                  color: #000;
+                  border-right: 1px solid #ccc;
+                  border-bottom: 2px solid #999;
+                  width: 20%;
+                ">Harga</th>
+                <th style="
+                  padding: 8px 8px;
+                  text-align: right;
+                  font-weight: bold;
+                  font-size: 12px;
+                  color: #000;
+                  border-bottom: 2px solid #999;
+                  width: 20%;
+                ">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items
+                .map(
+                  (item) => `
+                <tr style="
+                  border-bottom: 1px solid #ccc;
+                ">
+                  <td style="
+                    padding: 7px 8px;
+                    font-size: 12px;
+                    background-color: white;
+                    border-right: 1px solid #ccc;
+                    text-align: left;
+                  "><strong>${item.description || "-"}</strong></td>
+                  <td style="
+                    padding: 7px 8px;
+                    font-size: 12px;
+                    background-color: white;
+                    border-right: 1px solid #ccc;
+                    text-align: center;
+                  ">${item.quantity}</td>
+                  <td style="
+                    padding: 7px 8px;
+                    font-size: 12px;
+                    background-color: white;
+                    border-right: 1px solid #ccc;
+                    text-align: center;
+                  ">Rp ${parseFloat(item.rate).toLocaleString("id-ID")}</td>
+                  <td style="
+                    padding: 7px 8px;
+                    font-size: 12px;
+                    background-color: white;
+                    text-align: right;
+                  ">Rp ${Math.round(item.amount).toLocaleString("id-ID")}</td>
                 </tr>
-              </thead>
-              <tbody>
-                ${items
-                  .map(
-                    (item) => `
-                  <tr>
-                    <td style="text-align: left;"><strong>${item.description || "-"}</strong></td>
-                    <td style="text-align: center;">${item.quantity}</td>
-                    <td style="text-align: center;">Rp ${parseFloat(item.rate).toLocaleString("id-ID")}</td>
-                    <td style="text-align: right;">Rp ${Math.round(item.amount).toLocaleString("id-ID")}</td>
-                  </tr>
-                `,
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
+              `,
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
 
-          <!-- Totals -->
-          <div class="totals-section">
-            <div class="totals-box">
-              <div class="total-row subtotal">
-                <span>Subtotal:</span>
-                <span>Rp ${Math.round(subtotal).toLocaleString("id-ID")}</span>
-              </div>
-              <div class="total-row tax">
-                <span>Pajak (0%):</span>
-                <span>Rp 0.00</span>
-              </div>
-              <div class="total-row total">
-                <span>Total:</span>
-                <span>Rp ${Math.round(total).toLocaleString("id-ID")}</span>
-              </div>
+        <!-- Totals -->
+        <div style="
+          display: flex;
+          justify-content: flex-end;
+          margin: 12px 0;
+          margin-right: 0;
+        ">
+          <div style="
+            width: 350px;
+          ">
+            <div style="
+              display: flex;
+              justify-content: space-between;
+              padding: 5px 0;
+              font-size: 12px;
+              color: #888;
+            ">
+              <span>Subtotal:</span>
+              <span>Rp ${Math.round(subtotal).toLocaleString("id-ID")}</span>
             </div>
-          </div>
-
-          <!-- Footer -->
-          <div class="footer-section">
-            <div class="footer-label">Catatan:</div>
-            <div class="footer-content">
-              <div class="bank-info">${invoiceData.bankInfo || "BRI : MUNAWIR NURUM"}</div>
-              ${invoiceData.rekening ? `<div class="bank-info">${invoiceData.rekening}</div>` : ""}
+            <div style="
+              display: flex;
+              justify-content: space-between;
+              padding: 5px 0;
+              font-size: 12px;
+              color: #888;
+              margin-bottom: 8px;
+            ">
+              <span>Pajak (0%):</span>
+              <span>Rp 0.00</span>
+            </div>
+            <div style="
+              display: flex;
+              justify-content: space-between;
+              border-top: 1px solid #333;
+              border-bottom: 1px solid #333;
+              padding: 6px 0;
+              font-weight: bold;
+              font-size: 13px;
+              color: #000;
+              margin: 0;
+            ">
+              <span>Total:</span>
+              <span>Rp ${Math.round(total).toLocaleString("id-ID")}</span>
             </div>
           </div>
         </div>
-      </body>
-      </html>
+
+        <!-- Footer -->
+        <div style="
+          margin-top: 15px;
+          padding-top: 10px;
+          border-top: none;
+        ">
+          <div style="
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 4px;
+          ">Catatan:</div>
+          <div style="
+            font-size: 12px;
+            line-height: 1.4;
+            font-weight: 500;
+          ">
+            <div style="
+              margin-top: 2px;
+              font-weight: bold;
+            ">${invoiceData.bankInfo || "BRI : MUNAWIR NURUM"}</div>
+            ${invoiceData.rekening ? `<div style="margin-top: 2px;">${invoiceData.rekening}</div>` : ""}
+          </div>
+        </div>
+      </div>
     `;
-
-    printWindow.document.write(invoiceContent);
-    printWindow.document.close();
-    printWindow.focus();
-
-    // Auto print when loaded
-    printWindow.onload = function () {
-      printWindow.print();
-      printWindow.close();
-    };
+    
+    printContent.innerHTML = invoiceHTML;
+    document.body.appendChild(printContent);
+    
+    // Use Print.js to print the content with the invoice number as the document title
+    printJS({
+      printable: invoiceHTML,
+      type: 'raw-html',
+      documentTitle: `Nota ${invoiceData.invoiceNumber}`,
+      style: `
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+        
+        body {
+          font-family: Arial, sans-serif;
+          color: #000;
+          line-height: 1.2;
+          padding: 0;
+          background: white;
+        }
+        
+        @page {
+          size: A4;
+          margin: 20mm;
+        }
+        
+        @media print {
+          body {
+            padding: 0;
+            margin: 0;
+          }
+          
+          .print-container {
+            page-break-after: avoid;
+          }
+        }
+      `,
+      scanStyles: false
+    });
+    
+    // Clean up: remove the temporary div after printing
+    setTimeout(() => {
+      document.body.removeChild(printContent);
+    }, 1000);
   };
 
   return (

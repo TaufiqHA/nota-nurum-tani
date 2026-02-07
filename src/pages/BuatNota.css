@@ -562,6 +562,17 @@ tr:hover .btn-remove-row {
   }
 }
 
+/* Print.js specific styles */
+.print-element {
+  display: none;
+}
+
+@media print {
+  .print-element {
+    display: block;
+  }
+}
+
 /* ===== RESPONSIVE ===== */
 @media (max-width: 900px) {
   .invoice-document {
