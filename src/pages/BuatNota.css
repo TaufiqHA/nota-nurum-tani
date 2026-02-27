@@ -177,7 +177,8 @@
 
 .items-table-new {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   margin-bottom: 1rem;
 }
 
@@ -198,15 +199,22 @@
   border-top-right-radius: 4px;
 }
 
+.items-table-new tbody tr {
+  border: 1px solid #dee2e6;
+  border-top: none;
+}
+
+.items-table-new tbody tr:first-child {
+  border-top: 1px solid #dee2e6;
+}
+
 .items-table-new tbody td {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #f1f3f5;
+  padding: 0.5rem 1rem;
   vertical-align: middle;
 }
 
-.th-barang { width: 40%; }
-.th-satuan { width: 12%; }
-.th-kuantitas { width: 10%; }
+.th-barang { width: 50%; }
+.th-kuantitas { width: 12%; }
 .th-kecepatan { width: 18%; }
 .th-jumlah { width: 20%; text-align: right !important; }
 
@@ -357,6 +365,17 @@ tr:hover .btn-remove-row {
 
 .footer-textarea-rekening {
   margin-top: 0.5rem;
+}
+
+.rekening-display {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  background-color: #f8f9fa;
+  font-size: 0.9rem;
+  color: #212529;
+  font-family: monospace;
 }
 
 .footer-right {
@@ -748,13 +767,17 @@ tr:hover .btn-remove-row {
     margin-left: -1rem;
     margin-right: -1rem;
     padding: 0 1rem;
-    overflow-x: auto;
   }
 
   .items-table-new {
     width: 100%;
     font-size: 0.85rem;
-    min-width: 550px;
+    border-collapse: collapse;
+    display: block;
+  }
+
+  .items-table-new thead {
+    display: none;
   }
 
   .items-table-new thead th {
@@ -763,23 +786,71 @@ tr:hover .btn-remove-row {
     font-weight: 600;
   }
 
-  .items-table-new tbody td {
-    padding: 0.4rem 0.5rem;
+  .items-table-new tbody {
+    display: block;
   }
 
-  .th-barang { width: 35%; }
-  .th-satuan { width: 15%; }
-  .th-kuantitas { width: 12%; }
+  .items-table-new tbody tr {
+    display: block;
+    border: 1px solid #dee2e6;
+    border-radius: 0;
+    padding: 1rem;
+    margin-bottom: 0;
+    background-color: #f8f9fa;
+    border-bottom: none;
+  }
+
+  .items-table-new tbody tr:last-child {
+    border-bottom: 1px solid #dee2e6;
+  }
+
+  .items-table-new tbody td {
+    padding: 0.6rem 0;
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    border-bottom: none;
+    font-size: 0.85rem;
+  }
+
+  .items-table-new tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .items-table-new tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: #495057;
+    font-size: 0.8rem;
+  }
+
+  .td-barang-wrapper {
+    width: 100%;
+  }
+
+  .description-input {
+    width: 100%;
+  }
+
+  .th-barang { width: 50%; }
+  .th-kuantitas { width: 15%; }
   .th-kecepatan { width: 18%; }
-  .th-jumlah { width: 20%; }
+  .th-jumlah { width: 17%; }
 
   .item-input {
     padding: 0.5rem 0.4rem;
     font-size: 0.85rem;
+    width: 100%;
   }
 
   .rate-input-wrapper {
     padding: 0 0.3rem;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
   }
 
   .currency-label {
@@ -788,8 +859,11 @@ tr:hover .btn-remove-row {
   }
 
   .amount-cell {
-    padding-right: 2.5rem !important;
-    position: relative;
+    padding: 0.6rem 0 !important;
+    display: grid !important;
+    grid-template-columns: 80px 1fr auto !important;
+    gap: 0.75rem !important;
+    align-items: center !important;
   }
 
   .amount-text {
@@ -797,7 +871,9 @@ tr:hover .btn-remove-row {
   }
 
   .btn-remove-row {
-    right: -1.5rem;
+    position: static;
+    margin-left: 0.5rem;
+    opacity: 1;
   }
 
   .btn-add-item {
@@ -970,7 +1046,6 @@ tr:hover .btn-remove-row {
 
   .items-table-new {
     font-size: 0.75rem;
-    min-width: 450px;
   }
 
   .items-table-new thead th {
@@ -978,8 +1053,25 @@ tr:hover .btn-remove-row {
     font-size: 0.7rem;
   }
 
+  .items-table-new tbody tr {
+    padding: 0.75rem;
+    margin-bottom: 0;
+    border-bottom: none;
+  }
+
+  .items-table-new tbody tr:last-child {
+    border-bottom: 1px solid #dee2e6;
+  }
+
   .items-table-new tbody td {
-    padding: 0.35rem 0.3rem;
+    padding: 0.5rem 0;
+    grid-template-columns: 70px 1fr;
+    gap: 0.5rem;
+  }
+
+  .items-table-new tbody td::before {
+    font-size: 0.75rem;
+    min-width: 70px;
   }
 
   .item-input {
@@ -987,18 +1079,21 @@ tr:hover .btn-remove-row {
     font-size: 0.8rem;
   }
 
-  .th-barang { width: 30%; }
-  .th-satuan { width: 17%; }
-  .th-kuantitas { width: 13%; }
-  .th-kecepatan { width: 20%; }
-  .th-jumlah { width: 20%; }
+  .th-barang { width: 50%; }
+  .th-kuantitas { width: 17%; }
+  .th-kecepatan { width: 18%; }
+  .th-jumlah { width: 15%; }
 
   .amount-cell {
-    padding-right: 2rem !important;
+    padding: 0.5rem 0 !important;
+    grid-template-columns: 70px 1fr auto !important;
+    gap: 0.5rem !important;
   }
 
   .btn-remove-row {
-    right: -1.2rem;
+    position: static;
+    margin-left: 0;
+    opacity: 1;
   }
 
   .btn-add-item {

@@ -84,15 +84,30 @@ function BuatNota() {
     }));
   };
 
+  const formatNumberWithSeparator = (value) => {
+    // Remove non-digit characters
+    const numericValue = value.toString().replace(/\D/g, "");
+    // Add dots as thousand separator
+    return numericValue.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  };
+
   const handleItemChange = (id, field, value) => {
     setItems((prev) =>
       prev.map((item) => {
         if (item.id === id) {
-          const updatedItem = { ...item, [field]: value };
+          let finalValue = value;
+
+          // Format rate/price input with thousand separators
+          if (field === "rate") {
+            finalValue = formatNumberWithSeparator(value);
+          }
+
+          const updatedItem = { ...item, [field]: finalValue };
           if (field === "quantity" || field === "rate") {
+            // Convert formatted value back to number for calculation
+            const rateNumeric = parseFloat(updatedItem.rate.toString().replace(/\./g, "")) || 0;
             updatedItem.amount =
-              (parseFloat(updatedItem.quantity) || 0) *
-              (parseFloat(updatedItem.rate) || 0);
+              (parseFloat(updatedItem.quantity) || 0) * rateNumeric;
           }
           return updatedItem;
         }
@@ -180,9 +195,9 @@ function BuatNota() {
 
   const printInvoice = () => {
     // Create a temporary div element to hold the invoice content
-    const printContent = document.createElement('div');
-    printContent.style.display = 'none';
-    
+    const printContent = document.createElement("div");
+    printContent.style.display = "none";
+
     // Create the invoice HTML content
     const invoiceHTML = `
       <div class="print-container" style="
@@ -437,19 +452,19 @@ function BuatNota() {
               margin-top: 2px;
               font-weight: bold;
             ">${invoiceData.bankInfo || "BRI : MUNAWIR NURUM"}</div>
-            ${invoiceData.rekening ? `<div style="margin-top: 2px;">${invoiceData.rekening}</div>` : ""}
+            <div style="margin-top: 2px;">166501008450509</div>
           </div>
         </div>
       </div>
     `;
-    
+
     printContent.innerHTML = invoiceHTML;
     document.body.appendChild(printContent);
-    
+
     // Use Print.js to print the content with the invoice number as the document title
     printJS({
       printable: invoiceHTML,
-      type: 'raw-html',
+      type: "raw-html",
       documentTitle: `Nota ${invoiceData.invoiceNumber}`,
       style: `
         * {
@@ -482,9 +497,9 @@ function BuatNota() {
           }
         }
       `,
-      scanStyles: false
+      scanStyles: false,
     });
-    
+
     // Clean up: remove the temporary div after printing
     setTimeout(() => {
       document.body.removeChild(printContent);
@@ -595,7 +610,6 @@ function BuatNota() {
             <thead>
               <tr>
                 <th className="th-barang">Barang</th>
-                <th className="th-satuan">Satuan</th>
                 <th className="th-kuantitas">Kuantitas</th>
                 <th className="th-kecepatan">Harga</th>
                 <th className="th-jumlah">Jumlah</th>
@@ -604,7 +618,7 @@ function BuatNota() {
             <tbody>
               {items.map((item) => (
                 <tr key={item.id}>
-                  <td>
+                  <td data-label="Barang">
                     <div className="td-barang-wrapper">
                       <input
                         type="text"
@@ -621,18 +635,7 @@ function BuatNota() {
                       />
                     </div>
                   </td>
-                  <td>
-                    <input
-                      type="text"
-                      value={item.unit}
-                      onChange={(e) =>
-                        handleItemChange(item.id, "unit", e.target.value)
-                      }
-                      placeholder="Botol"
-                      className="item-input center-text"
-                    />
-                  </td>
-                  <td>
+                  <td data-label="Kuantitas">
                     <input
                       type="number"
                       value={item.quantity}
@@ -642,20 +645,21 @@ function BuatNota() {
                       className="item-input center-text"
                     />
                   </td>
-                  <td>
+                  <td data-label="Harga">
                     <div className="rate-input-wrapper">
                       <span className="currency-label">Rp</span>
                       <input
-                        type="number"
+                        type="text"
                         value={item.rate}
                         onChange={(e) =>
                           handleItemChange(item.id, "rate", e.target.value)
                         }
+                        placeholder="0"
                         className="item-input rate-input"
                       />
                     </div>
                   </td>
-                  <td className="amount-cell">
+                  <td data-label="Jumlah" className="amount-cell">
                     <span className="amount-text">
                       IDR{" "}
                       {item.amount.toLocaleString("en-US", {
@@ -692,14 +696,7 @@ function BuatNota() {
                 placeholder="Contoh: BRI : MUNAWIR NURUM"
                 className="footer-textarea footer-textarea-note"
               />
-              <input
-                type="text"
-                name="rekening"
-                value={invoiceData.rekening}
-                onChange={handleInvoiceChange}
-                placeholder="Nomor rekening"
-                className="footer-textarea footer-textarea-note footer-textarea-rekening"
-              />
+              <div className="rekening-display">166501008450509</div>
             </div>
             {/* <div className="footer-group">
               <label className="footer-label">Ketentuan</label>
