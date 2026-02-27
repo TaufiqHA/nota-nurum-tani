@@ -18,7 +18,7 @@ function BuatNota() {
       description: "",
       unit: "Botol",
       quantity: 1,
-      rate: 0,
+      rate: "",
       amount: 0,
     },
   ]);
@@ -124,7 +124,7 @@ function BuatNota() {
         description: "",
         unit: "Botol",
         quantity: 1,
-        rate: 0,
+        rate: "",
         amount: 0,
       },
     ]);
@@ -184,7 +184,7 @@ function BuatNota() {
         description: "",
         unit: "Botol",
         quantity: 1,
-        rate: 0,
+        rate: "",
         amount: 0,
       },
     ]);
@@ -369,7 +369,7 @@ function BuatNota() {
                     background-color: white;
                     border-right: 1px solid #ccc;
                     text-align: center;
-                  ">Rp ${parseFloat(item.rate).toLocaleString("id-ID")}</td>
+                  ">Rp ${parseFloat(item.rate.toString().replace(/\./g, "")).toLocaleString("id-ID")}</td>
                   <td style="
                     padding: 7px 8px;
                     font-size: 12px;
@@ -654,7 +654,8 @@ function BuatNota() {
                         onChange={(e) =>
                           handleItemChange(item.id, "rate", e.target.value)
                         }
-                        placeholder="0"
+                        onFocus={(e) => e.target.select()}
+                        placeholder="Masukkan harga"
                         className="item-input rate-input"
                       />
                     </div>
