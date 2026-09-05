@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import "./BuatNota.css";
 import {
   PlusIcon,
@@ -8,13 +8,20 @@ import {
   PrinterIcon,
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
-import { invoiceApi, invoiceItemApi } from "../api/invoiceApi";
 import printJS from "print-js";
+
+const getInitialInvoiceNumber = () => {
+  const currentYear = new Date().getFullYear().toString();
+  const storageKey = `invoiceCounter_${currentYear}`;
+  let lastCounter = parseInt(localStorage.getItem(storageKey) || "0", 10);
+  const nextCounter = lastCounter + 1;
+  return `NT-${currentYear}-${String(nextCounter).padStart(5, "0")}`;
+};
 
 function BuatNota() {
   const [items, setItems] = useState([
     {
-      id: Date.now(),
+      id: 1,
       description: "",
       unit: "Botol",
       quantity: 1,
@@ -23,11 +30,11 @@ function BuatNota() {
     },
   ]);
 
-  const [invoiceData, setInvoiceData] = useState({
-    from: "",
+  const [invoiceData, setInvoiceData] = useState(() => ({
+    from: "Nurum Tani",
     to: "",
     shipTo: "",
-    invoiceNumber: "",
+    invoiceNumber: typeof window !== "undefined" ? getInitialInvoiceNumber() : "",
     date: new Date().toISOString().split("T")[0],
     paymentTerms: "",
     poNumber: "",
@@ -38,57 +45,35 @@ function BuatNota() {
     taxPercent: 0,
     discount: 0,
     shipping: 0,
-    amountPaid: 0,
-  });
+    amountPaid: "",
+  }));
 
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
-
-  // Generate invoice number from localStorage counter
-  useEffect(() => {
-    const generateInvoiceNumber = () => {
-      const currentYear = new Date().getFullYear().toString();
-      const storageKey = `invoiceCounter_${currentYear}`;
-
-      // Get last counter from localStorage
-      let lastCounter = localStorage.getItem(storageKey);
-      if (!lastCounter) {
-        lastCounter = 0;
-      } else {
-        lastCounter = parseInt(lastCounter);
-      }
-
-      // Generate next number
-      const nextCounter = lastCounter + 1;
-      const invoiceNumber = `NT-${currentYear}-${String(nextCounter).padStart(5, "0")}`;
-
-      return { invoiceNumber, nextCounter };
-    };
-
-    const { invoiceNumber } = generateInvoiceNumber();
-    setInvoiceData((prev) => ({ ...prev, invoiceNumber }));
-  }, []);
-
-  const handleInvoiceChange = (e) => {
-    const { name, value } = e.target;
-    setInvoiceData((prev) => ({
-      ...prev,
-      [name]:
-        name === "taxPercent" ||
-        name === "discount" ||
-        name === "shipping" ||
-        name === "amountPaid"
-          ? parseFloat(value) || 0
-          : value,
-    }));
-  };
 
   const formatNumberWithSeparator = (value) => {
     // Remove non-digit characters
     const numericValue = value.toString().replace(/\D/g, "");
     // Add dots as thousand separator
     return numericValue.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  };
+
+  const handleInvoiceChange = (e) => {
+    const { name, value } = e.target;
+    let finalValue = value;
+    if (name === "amountPaid") {
+      finalValue = formatNumberWithSeparator(value);
+    } else if (
+      name === "taxPercent" ||
+      name === "discount" ||
+      name === "shipping"
+    ) {
+      finalValue = parseFloat(value) || 0;
+    }
+    setInvoiceData((prev) => ({
+      ...prev,
+      [name]: finalValue,
+    }));
   };
 
   const handleItemChange = (id, field, value) => {
@@ -138,14 +123,18 @@ function BuatNota() {
 
   const calculateTotals = () => {
     const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
-    const taxAmount = (subtotal * invoiceData.taxPercent) / 100;
-    const total =
-      subtotal + taxAmount - invoiceData.discount + invoiceData.shipping;
-    const balanceDue = total - invoiceData.amountPaid;
-    return { subtotal, taxAmount, total, balanceDue };
+    const taxPercent = parseFloat(invoiceData.taxPercent) || 0;
+    const taxAmount = (subtotal * taxPercent) / 100;
+    const discount = parseFloat(invoiceData.discount) || 0;
+    const shipping = parseFloat(invoiceData.shipping) || 0;
+    const total = subtotal + taxAmount - discount + shipping;
+    const paid =
+      parseFloat((invoiceData.amountPaid || "").toString().replace(/\./g, "")) || 0;
+    const balanceDue = Math.max(0, total - paid);
+    return { subtotal, taxAmount, total, amountPaid: paid, balanceDue };
   };
 
-  const { subtotal, taxAmount, total, balanceDue } = calculateTotals();
+  const { subtotal, taxAmount, total, amountPaid, balanceDue } = calculateTotals();
 
   const handleCreateNewNota = () => {
     // Increment counter saat membuat nota baru
@@ -160,7 +149,7 @@ function BuatNota() {
 
     // Reset form
     setInvoiceData({
-      from: "",
+      from: "Nurum Tani",
       to: "",
       shipTo: "",
       invoiceNumber: newInvoiceNumber,
@@ -174,7 +163,7 @@ function BuatNota() {
       taxPercent: 0,
       discount: 0,
       shipping: 0,
-      amountPaid: 0,
+      amountPaid: "",
     });
 
     // Reset items
@@ -309,7 +298,7 @@ function BuatNota() {
                   color: #000;
                   border-right: 1px solid #ccc;
                   border-bottom: 2px solid #999;
-                  width: 40%;
+                  width: 45%;
                 ">Barang</th>
                 <th style="
                   padding: 8px 8px;
@@ -319,17 +308,17 @@ function BuatNota() {
                   color: #000;
                   border-right: 1px solid #ccc;
                   border-bottom: 2px solid #999;
-                  width: 20%;
+                  width: 10%;
                 ">Kuantitas</th>
                 <th style="
                   padding: 8px 8px;
-                  text-align: center;
+                  text-align: right;
                   font-weight: bold;
                   font-size: 12px;
                   color: #000;
                   border-right: 1px solid #ccc;
                   border-bottom: 2px solid #999;
-                  width: 20%;
+                  width: 22%;
                 ">Harga</th>
                 <th style="
                   padding: 8px 8px;
@@ -338,7 +327,7 @@ function BuatNota() {
                   font-size: 12px;
                   color: #000;
                   border-bottom: 2px solid #999;
-                  width: 20%;
+                  width: 23%;
                 ">Jumlah</th>
               </tr>
             </thead>
@@ -362,19 +351,22 @@ function BuatNota() {
                     background-color: white;
                     border-right: 1px solid #ccc;
                     text-align: center;
+                    white-space: nowrap;
                   ">${item.quantity}</td>
                   <td style="
                     padding: 7px 8px;
                     font-size: 12px;
                     background-color: white;
                     border-right: 1px solid #ccc;
-                    text-align: center;
-                  ">Rp ${parseFloat(item.rate.toString().replace(/\./g, "")).toLocaleString("id-ID")}</td>
+                    text-align: right;
+                    white-space: nowrap;
+                  ">Rp ${parseFloat(item.rate.toString().replace(/\./g, "") || 0).toLocaleString("id-ID")}</td>
                   <td style="
                     padding: 7px 8px;
                     font-size: 12px;
                     background-color: white;
                     text-align: right;
+                    white-space: nowrap;
                   ">Rp ${Math.round(item.amount).toLocaleString("id-ID")}</td>
                 </tr>
               `,
@@ -397,38 +389,97 @@ function BuatNota() {
             <div style="
               display: flex;
               justify-content: space-between;
-              padding: 5px 0;
+              padding: 4px 0;
               font-size: 12px;
-              color: #888;
+              color: #555;
             ">
               <span>Subtotal:</span>
               <span>Rp ${Math.round(subtotal).toLocaleString("id-ID")}</span>
             </div>
+            ${invoiceData.taxPercent > 0 ? `
             <div style="
               display: flex;
               justify-content: space-between;
+              padding: 4px 0;
+              font-size: 12px;
+              color: #555;
+            ">
+              <span>Pajak (${invoiceData.taxPercent}%):</span>
+              <span>Rp ${Math.round(taxAmount).toLocaleString("id-ID")}</span>
+            </div>` : ""}
+            ${invoiceData.discount > 0 ? `
+            <div style="
+              display: flex;
+              justify-content: space-between;
+              padding: 4px 0;
+              font-size: 12px;
+              color: #555;
+            ">
+              <span>Diskon:</span>
+              <span>- Rp ${Math.round(invoiceData.discount).toLocaleString("id-ID")}</span>
+            </div>` : ""}
+            ${invoiceData.shipping > 0 ? `
+            <div style="
+              display: flex;
+              justify-content: space-between;
+              padding: 4px 0;
+              font-size: 12px;
+              color: #555;
+            ">
+              <span>Pengiriman:</span>
+              <span>Rp ${Math.round(invoiceData.shipping).toLocaleString("id-ID")}</span>
+            </div>` : ""}
+            <div style="
+              display: flex;
+              justify-content: space-between;
+              border-top: 1px solid #ddd;
               padding: 5px 0;
               font-size: 12px;
-              color: #888;
-              margin-bottom: 8px;
+              font-weight: 600;
+              color: #333;
+              margin-top: 4px;
             ">
-              <span>Pajak (0%):</span>
-              <span>Rp 0.00</span>
+              <span>Total Tagihan:</span>
+              <span>Rp ${Math.round(total).toLocaleString("id-ID")}</span>
             </div>
+            ${amountPaid > 0 ? `
             <div style="
               display: flex;
               justify-content: space-between;
-              border-top: 1px solid #333;
-              border-bottom: 1px solid #333;
+              padding: 4px 0;
+              font-size: 12px;
+              color: #2e7d32;
+              font-weight: 600;
+            ">
+              <span>Sudah Dibayar:</span>
+              <span>Rp ${Math.round(amountPaid).toLocaleString("id-ID")}</span>
+            </div>
+            ` : ""}
+            <div style="
+              display: flex;
+              justify-content: space-between;
+              border-top: 2px solid #333;
+              border-bottom: 2px solid #333;
               padding: 6px 0;
               font-weight: bold;
-              font-size: 13px;
+              font-size: 14px;
               color: #000;
-              margin: 0;
+              margin-top: 4px;
             ">
-              <span>Total:</span>
-              <span>Rp ${Math.round(total).toLocaleString("id-ID")}</span>
+              <span>${amountPaid > 0 ? "Sisa Tagihan / Total:" : "Total:"}</span>
+              <span>Rp ${Math.round(balanceDue).toLocaleString("id-ID")}</span>
             </div>
+            ${amountPaid >= total && total > 0 ? `
+            <div style="
+              text-align: right;
+              color: #2e7d32;
+              font-size: 12px;
+              font-weight: bold;
+              margin-top: 4px;
+              letter-spacing: 1px;
+            ">
+              [ LUNAS ]
+            </div>` : ""}
           </div>
         </div>
 
@@ -538,7 +589,7 @@ function BuatNota() {
                 type="text"
                 name="from"
                 value={invoiceData.from}
-                onChange={handleInvoiceChange}
+                disabled
                 placeholder="Ini dari siapa?"
                 className="info-input from-input"
               />
@@ -662,10 +713,7 @@ function BuatNota() {
                   </td>
                   <td data-label="Jumlah" className="amount-cell">
                     <span className="amount-text">
-                      IDR{" "}
-                      {item.amount.toLocaleString("en-US", {
-                        minimumFractionDigits: 2,
-                      })}
+                      IDR {Math.round(item.amount).toLocaleString("id-ID")}
                     </span>
                     <button
                       onClick={() => removeItemRow(item.id)}
@@ -716,10 +764,7 @@ function BuatNota() {
               <div className="summary-row">
                 <span>Subtotal</span>
                 <span>
-                  IDR{" "}
-                  {subtotal.toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                  })}
+                  IDR {Math.round(subtotal).toLocaleString("id-ID")}
                 </span>
               </div>
 
@@ -748,8 +793,7 @@ function BuatNota() {
               <div className="summary-row total-row-final">
                 <span>Total</span>
                 <span>
-                  IDR{" "}
-                  {total.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  IDR {Math.round(total).toLocaleString("id-ID")}
                 </span>
               </div>
 
@@ -758,10 +802,13 @@ function BuatNota() {
                 <div className="paid-input-wrapper">
                   <span className="rp-label">Rp</span>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     name="amountPaid"
                     value={invoiceData.amountPaid}
                     onChange={handleInvoiceChange}
+                    onFocus={(e) => e.target.select()}
+                    placeholder="0"
                     className="paid-input"
                   />
                 </div>
@@ -770,10 +817,7 @@ function BuatNota() {
               <div className="summary-row balance-due-row">
                 <span>Sisa Tagihan</span>
                 <span>
-                  IDR{" "}
-                  {balanceDue.toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                  })}
+                  IDR {Math.round(balanceDue).toLocaleString("id-ID")}
                 </span>
               </div>
             </div>

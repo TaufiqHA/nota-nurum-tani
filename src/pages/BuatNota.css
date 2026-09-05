@@ -141,6 +141,15 @@
   margin-bottom: 0.5rem;
 }
 
+.info-input:disabled,
+.from-input:disabled {
+  background-color: #f8f9fa;
+  color: #212529;
+  cursor: not-allowed;
+  font-weight: 600;
+  opacity: 1;
+}
+
 .info-right {
   display: flex;
   flex-direction: column;
@@ -213,10 +222,10 @@
   vertical-align: middle;
 }
 
-.th-barang { width: 50%; }
-.th-kuantitas { width: 12%; }
-.th-kecepatan { width: 18%; }
-.th-jumlah { width: 20%; text-align: right !important; }
+.th-barang { width: 42%; }
+.th-kuantitas { width: 8%; }
+.th-kecepatan { width: 25%; }
+.th-jumlah { width: 25%; text-align: right !important; }
 
 .item-input {
   border: 1px solid transparent;
@@ -245,6 +254,7 @@
   border: 1px solid #dee2e6;
   border-radius: 4px;
   padding: 0 0.5rem;
+  width: 100%;
 }
 
 .currency-label {
@@ -257,17 +267,20 @@
   border: none !important;
   background: transparent !important;
   padding: 0.5rem 0.25rem !important;
+  width: 100%;
 }
 
 .amount-cell {
   text-align: right;
   padding-right: 1rem !important;
   position: relative;
+  white-space: nowrap;
 }
 
 .amount-text {
   font-weight: 500;
   color: #212529;
+  white-space: nowrap;
 }
 
 .btn-remove-row {
